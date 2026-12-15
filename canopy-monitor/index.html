@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cucumber Canopy Monitor</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="" id="logo" onerror="this.style.display='none'">
+  <div>
+    <h1>Cucumber Canopy Monitor</h1>
+    <p>ELP-II  |  Sustainable Smart Agriculture  |  Brahmapuram, Vellore</p>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Add a field photo</h2>
+    <input type="file" id="photo" accept="image/*" hidden>
+    <button id="pickBtn">Take or choose photo</button>
+
+    <label>Ignore top of photo (sky, trees): <span id="topVal">0</span>%</label>
+    <input type="range" id="top" min="0" max="60" value="0">
+    <label>Ignore bottom of photo (soil): <span id="botVal">0</span>%</label>
+    <input type="range" id="bot" min="0" max="60" value="0">
+    <label>Plant threshold (ExG): <span id="thrVal">0.10</span></label>
+    <input type="range" id="thr" min="3" max="30" value="10">
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>2. Result</h2>
+    <canvas id="canvas"></canvas>
+    <p class="note">Green: healthy. Orange: yellowing. Blue: shadow, not scored.</p>
+    <div class="grid">
+      <div class="box"><span>Canopy cover</span><b id="cover"></b></div>
+      <div class="box"><span>Green canopy</span><b id="green"></b></div>
+      <div class="box"><span>Yellowing</span><b id="yellow"></b></div>
+      <div class="box"><span>Shadow</span><b id="shadow"></b></div>
+    </div>
+    <p id="msg"></p>
+    <label>Label (ridge, zone, date)</label>
+    <input type="text" id="label">
+    <button id="saveBtn">Save to log</button>
+  </section>
+
+  <section class="card">
+    <h2>3. Weekly log</h2>
+    <label>Shared log code (share this with friends)</label>
+    <input type="text" id="logCode" value="brahmapuram-cuc">
+    <button class="ghost" id="refreshLogBtn">Refresh log</button>
+    <div class="scroll"><table id="table"></table></div>
+    <button class="ghost" id="csvBtn">Download CSV</button>
+    <button class="ghost" id="clearBtn">Clear log</button>
+    <p class="note" id="logStatus">Synced with cloud log using the shared log code above (cached locally too).</p>
+  </section>
+
+  <section class="card">
+    <h2>4. Trend chart</h2>
+    <canvas id="trend"></canvas>
+    <p class="note">Built from the weekly log. Save a photo result each week to see the trend.</p>
+  </section>
+
+  <section class="card">
+    <h2>5. Weather and irrigation advisor</h2>
+    <div class="two">
+      <div><label>Latitude</label><input type="number" id="lat" value="12.97" step="0.01"></div>
+      <div><label>Longitude</label><input type="number" id="lon" value="79.14" step="0.01"></div>
+      <div><label>Sowing date</label><input type="date" id="sow" value="2027-01-14"></div>
+      <div><label>Plot area (m2)</label><input type="number" id="area" value="810"></div>
+    </div>
+    <label>Fraction of plot wetted by drip (estimate): <span id="wetVal">0.60</span></label>
+    <input type="range" id="wet" min="30" max="100" value="60">
+    <button id="wxBtn">Get 7-day advice</button>
+    <div class="scroll"><table id="wx"></table></div>
+    <p id="risk"></p>
+    <p class="note">Weather and evapotranspiration from Open-Meteo. Water need = ET0 x crop coefficient (Kc, FAO-56 cucumber values) minus useful rain. These are estimates. Check the actual soil before irrigating.</p>
+  </section>
+
+  <section class="card">
+    <h2>6. Cost, profit and BC ratio</h2>
+    <div class="two">
+      <div><label>Seeds</label><input type="number" class="cost" value="1200"></div>
+      <div><label>Manure and bio-inputs</label><input type="number" class="cost" value="1000"></div>
+      <div><label>Fertilizer</label><input type="number" class="cost" value="700"></div>
+      <div><label>Plant protection</label><input type="number" class="cost" value="500"></div>
+      <div><label>Drip and mulch</label><input type="number" class="cost" value="4000"></div>
+      <div><label>Trellis</label><input type="number" class="cost" value="1000"></div>
+      <div><label>Drone spraying</label><input type="number" class="cost" value="900"></div>
+      <div><label>Packing, transport, other</label><input type="number" class="cost" value="700"></div>
+      <div><label>Cucumber sold (kg)</label><input type="number" id="ckg" value="0"></div>
+      <div><label>Cucumber price (Rs/kg)</label><input type="number" id="cpr" value="25"></div>
+      <div><label>Greens sold (kg)</label><input type="number" id="gkg" value="0"></div>
+      <div><label>Greens price (Rs/kg)</label><input type="number" id="gpr" value="25"></div>
+      <div><label>Other income (corn, flowers)</label><input type="number" id="oth" value="0"></div>
+    </div>
+    <div class="grid">
+      <div class="box"><span>Total cost</span><b id="tc"></b></div>
+      <div class="box"><span>Gross return</span><b id="gr"></b></div>
+      <div class="box"><span>Net profit</span><b id="np"></b></div>
+      <div class="box"><span>BC ratio</span><b id="bc"></b></div>
+    </div>
+    <p class="note">BC ratio = gross return / total cost. Costs are the planned estimates. Replace them with real receipts.</p>
+  </section>
+
+  <section class="card">
+    <h2>7. Plot location</h2>
+    <div id="map"></div>
+    <button id="locBtn">Use my location</button>
+    <p class="note">Tap the map to place your plot marker. It is saved in this browser. Satellite imagery from Esri, street map from OpenStreetMap contributors.</p>
+  </section>
+</main>
+
+<footer>Background photo: add the photographer's name and source here.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+<script type="module" src="cloud-log.js"></script>
+<script src="extras.js"></script>
+</body>
+</html>
